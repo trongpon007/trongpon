@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Patient Insights | KBH Smart Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Prompt:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="libs/tailwind/tailwind.min.js"></script>
+    <link rel="stylesheet" href="libs/fontawesome/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Modern theme */
+        :root {
+            --primary: #0284c7;    
+            --secondary: #0ea5e9;  
+            --accent: #10b981;     
+            --danger: #ef4444;
+            --bg-dark: #f0f4f8;    
+            --card-bg: #ffffff;    
+            --text-main: #1e293b;  
+            --text-dim: #64748b;   
+            --glass-border: #e2e8f0;
+        }
+
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --secondary: #60a5fa;
+            --accent: #22d3ee;
+            --danger: #ef4444;
+            --bg-dark: #0b0f1a;
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.05);
+        }
+
+        body { 
+            font-family: 'Outfit', 'Prompt', sans-serif; 
+            background-color: var(--bg-dark); 
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            transition: 0.3s;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] .card {
+            box-shadow: 0 15px 35px -12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(20px);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            font-family: 'Prompt';
+            font-size: 1.1rem;
+            outline: none;
+        }
+        
+        [data-theme="dark"] input { background: rgba(0,0,0,0.2); }
+        
+        button {
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-family: 'Prompt';
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
+        }
+        
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(2, 132, 199, 0.5); }
+
+        .markdown-body {
+            line-height: 1.8;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            color: var(--primary);
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 1.3rem;
+        }
+        .markdown-body ul { padding-left: 1.5rem; list-style-type: disc; margin-bottom: 1rem; }
+        .markdown-body li { margin-bottom: 0.5rem; }
+        .markdown-body strong { color: var(--accent); }
+        
+        /* Spinner */
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h1 style="font-size: 2.2rem; font-weight: 700; color: var(--primary);"><i class="fas fa-brain"></i> AI Clinical Assistant</h1>
+                <p style="color: var(--text-dim); margin-top: 0.5rem;">ประมวลผลข้อมูลทางคลินิกอัจฉริยะด้วย Gemini 1.5 Pro</p>
+            </div>
+            <a href="index.html" style="color: var(--text-dim); text-decoration: none; border: 1px solid var(--glass-border); padding: 0.5rem 1rem; border-radius: 8px;"><i class="fas fa-home"></i> กลับหน้าหลัก</a>
+        </div>
+
+        <div class="card">
+            <div class="search-box">
+                <input type="text" id="hnInput" placeholder="ระบุ HN ของคนไข้ เพื่อวิเคราะห์ข้อมูล" autocomplete="off">
+                <button onclick="analyzePatient()"><i class="fas fa-magic"></i> วิเคราะห์ด้วย AI</button>
+            </div>
+
+            <div id="loader" class="loader">
+                <i class="fas fa-circle-notch fa-spin fa-3x"></i>
+                <h3 style="margin-top: 1rem; font-family: 'Prompt'; color: var(--text-main);">กำลังดึงประวัติ HOSxP และส่งให้ Gemini วิเคราะห์...</h3>
+            </div>
+
+            <div id="resultArea" style="display: none;">
+                <!-- DB Info Card -->
+                <div id="patientDbCard" style="display: flex; gap: 1rem; align-items: center; padding: 1.5rem; background: var(--bg-dark); border: 1px solid var(--glass-border); border-radius: 16px; margin-bottom: 1.5rem;">
+                    <div style="width: 50px; height: 50px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; flex-shrink: 0;">
+                        <i class="fas fa-user-injured"></i>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.25rem;">ข้อมูลจากฐานข้อมูล HOSxP</div>
+                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.25rem;">
+                            ชื่อ: <span id="lblPatientName" style="color: var(--accent);"></span> 
+                            <span id="lblDbBadge" style="font-size: 0.7rem; background: var(--accent); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 0.5rem; vertical-align: middle;">Live Data</span>
+                        </div>
+                        <div style="font-size: 0.9rem; color: var(--text-dim);">
+                            อายุ: <span id="lblPatientAge" style="color: var(--text-main); font-weight: 500;"></span> ปี &nbsp;|&nbsp; 
+                            เพศ: <span id="lblPatientSex" style="color: var(--text-main); font-weight: 500;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gemini Status -->
+                <div style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--accent); border-radius: 8px; margin-bottom: 1.5rem;">
+                    <i class="fas fa-check-circle" style="color: var(--accent);"></i> <b style="color: var(--accent);">Gemini AI Processing Complete</b> 
+                    <span style="font-size: 0.8rem; color: var(--text-dim); margin-left: 1rem;">(ประมวลผลเสร็จสิ้น แสดงผลลัพธ์ด้านล่าง)</span>
+                </div>
+                
+                <div id="markdownOutput" class="markdown-body"></div>
+                
+                <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 2rem 0;">
+                
+                <button onclick="togglePrompt()" style="background: transparent; border: 1px solid var(--glass-border); color: var(--text-dim); box-shadow: none; padding: 0.5rem 1rem; font-size: 0.8rem;">
+                    <i class="fas fa-code"></i> ดูข้อมูลดิบ (HOSxP Data) ที่ส่งให้ AI
+                </button>
+                <pre id="rawPrompt" style="display: none; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; font-size: 0.8rem; color: #a78bfa; margin-top: 1rem; white-space: pre-wrap; font-family: monospace;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function analyzePatient() {
+            const hn = document.getElementById('hnInput').value.trim();
+            if (!hn) { alert('กรุณาระบุ HN (หรือพิมพ์อะไรก็ได้เพื่อดูข้อมูลจำลอง)'); return; }
+
+            document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('rawPrompt').style.display = 'none';
+
+            try {
+                const response = await fetch(`/api/gemini/patient-insight/${hn}`);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    let errMsg = data.error || 'Unknown Error';
+                    if (data.detail) errMsg += '\n\nรายละเอียด (Detail):\n' + data.detail;
+                    throw new Error(errMsg);
+                }
+
+                // Render DB Info
+                if (data.patientInfo) {
+                    document.getElementById('lblPatientName').innerText = data.patientInfo.name;
+                    document.getElementById('lblPatientAge').innerText = data.patientInfo.age;
+                    document.getElementById('lblPatientSex').innerText = data.patientInfo.sex;
+                    
+                    const badge = document.getElementById('lblDbBadge');
+                    if (data.patientInfo.found) {
+                        badge.innerText = "HOSxP Data";
+                        badge.style.background = "var(--accent)";
+                    } else {
+                        badge.innerText = "Not Found";
+                        badge.style.background = "var(--danger)";
+                    }
+                }
+
+                // Render Markdown
+                document.getElementById('markdownOutput').innerHTML = marked.parse(data.summary);
+                // Show raw prompt
+                document.getElementById('rawPrompt').innerText = data.promptUsed;
+                
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('resultArea').style.display = 'block';
+            } catch (err) {
+                document.getElementById('loader').style.display = 'none';
+                alert('เกิดข้อผิดพลาดในการเชื่อมต่อ Gemini:\n\n' + err.message);
+                console.error(err);
+            }
+        }
+
+        function togglePrompt() {
+            const p = document.getElementById('rawPrompt');
+            p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        // Allow pressing Enter
+        document.getElementById('hnInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') analyzePatient();
+        });
+    </script>
+</body>
+</html>

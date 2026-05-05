@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KBH Smart Reports | ระบบรายงานอัจฉริยะ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Prompt:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="libs/fontawesome/css/all.min.css">
+    <script src="libs/chartjs/chart.umd.min.js"></script>
+    <script src="libs/tailwind/tailwind.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --bg-dark: #0b0f1a;
+            --sidebar-bg: #111827;
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #22d3ee;
+            --sidebar-width: 280px;
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Outfit', 'Prompt', sans-serif; 
+            background-color: var(--bg-dark); 
+            color: var(--text-main);
+            overflow: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), transparent);
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.4rem;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .menu-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .group-item { margin-bottom: 1.5rem; }
+        .group-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            margin-bottom: 0.75rem;
+            padding-left: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .report-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.8rem 1rem;
+            color: var(--text-dim);
+            text-decoration: none;
+            border-radius: 12px;
+            transition: 0.2s;
+            font-size: 0.9rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .report-link:hover {
+            background: rgba(255,255,255,0.03);
+            color: var(--text-main);
+        }
+
+        .report-link.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.05), transparent);
+        }
+
+        .top-bar {
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .report-view {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .welcome-screen {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: var(--text-dim);
+        }
+        .welcome-screen i { font-size: 4rem; margin-bottom: 1.5rem; opacity: 0.2; }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+            min-height: 280px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+        }
+
+        .chart-card { grid-column: span 1; height: 320px; }
+        .info-card { grid-column: span 1; }
+
+        .report-title-section h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .report-title-section p { color: var(--text-dim); font-size: 0.95rem; }
+
+        /* Table Container - Main Area */
+        .data-card {
+            flex: 1;
+            min-height: 400px;
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .table-header h3 { font-size: 1.1rem; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; }
+
+        .table-wrapper {
+            flex: 1;
+            overflow: auto;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            background: #1e293b;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        tbody td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+        /* Floating Admin Button */
+        .admin-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-dim);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .admin-btn:hover { background: var(--primary); color: white; border-color: transparent; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>KBH Smart</h2>
+            <p style="font-size: 0.65rem; color: var(--text-dim); letter-spacing: 2px;">REPORT DASHBOARD</p>
+        </div>
+        <div class="menu-container" id="reportMenu">
+            <div style="text-align: center; color: var(--text-dim); margin-top: 2rem;">
+                <i class="fas fa-circle-notch fa-spin"></i>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <div id="breadcrumb" class="text-sm text-slate-400">เลือกรายการจากเมนู</div>
+            <a href="reports-admin.html" class="admin-btn">
+                <i class="fas fa-cog"></i> ตั้งค่ารายงาน
+            </a>
+        </div>
+
+        <div class="report-view" id="reportView">
+            <div class="welcome-screen">
+                <i class="fas fa-chart-line"></i>
+                <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Smart Report Engine</h1>
+                <p>เลือกรายงานที่คุณต้องการวิเคราะห์ข้อมูลจากแถบเมนูด้านซ้าย</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentChart = null;
+
+        async function init() {
+            try {
+                const response = await fetch('/api/report-list');
+                const data = await response.json();
+                renderMenu(data);
+            } catch (error) {
+                console.error('Error loading reports:', error);
+            }
+        }
+
+        function renderMenu(items) {
+            const menu = document.getElementById('reportMenu');
+            menu.innerHTML = '';
+            const groups = {};
+            items.forEach(item => {
+                if (!groups[item.group_name]) groups[item.group_name] = [];
+                if (item.report_id) groups[item.group_name].push(item);
+            });
+
+            for (const groupName in groups) {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'group-item';
+                groupDiv.innerHTML = `
+                    <div class="group-title"><i class="fas fa-chevron-right" style="font-size:0.6rem"></i> ${groupName}</div>
+                    <div>
+                        ${groups[groupName].map(r => `
+                            <a href="#" class="report-link" onclick="handleReportClick(${r.report_id}, '${r.param_type || 'none'}', '${groupName}', this)">
+                                <i class="far fa-file-alt"></i> ${r.title}
+                            </a>
+                        `).join('')}
+                    </div>
+                `;
+                menu.appendChild(groupDiv);
+            }
+        }
+
+        async function handleReportClick(id, paramType, groupName, el) {
+            document.querySelectorAll('.report-link').forEach(l => l.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('breadcrumb').innerText = `${groupName} / ${el.innerText.trim()}`;
+
+            const view = document.getElementById('reportView');
+            
+            if (!paramType || paramType === 'none' || paramType === 'null') {
+                await executeReport(id, '');
+                return;
+            }
+
+            let inputHtml = '';
+            if (paramType === 'date_range') {
+                inputHtml = `
+                    <div style="display:flex; gap:1rem; margin-top:1rem; justify-content: center;">
+                        <input type="date" id="paramStart" style="background:rgba(0,0,0,0.3); color:white; border:1px solid var(--glass-border); padding:0.8rem; border-radius:8px;">
+                        <span style="color:var(--text-dim); align-self:center;">ถึง</span>
+                        <input type="date" id="paramEnd" style="background:rgba(0,0,0,0.3); color:white; border:1px solid var(--glass-border); padding:0.8rem; border-radius:8px;">
+                    </div>
+                `;
+            } else if (paramType === 'hn') {
+                inputHtml = `<input type="text" id="paramHn" placeholder="กรอกรหัส HN..." style="width:100%; margin-top:1rem; background:rgba(0,0,0,0.3); color:white; border:1px solid var(--glass-border); padding:0.8rem; border-radius:8px;">`;
+            } else if (paramType === 'an') {
+                inputHtml = `<input type="text" id="paramAn" placeholder="กรอกรหัส AN..." style="width:100%; margin-top:1rem; background:rgba(0,0,0,0.3); color:white; border:1px solid var(--glass-border); padding:0.8rem; border-radius:8px;">`;
+            }
+
+            view.innerHTML = `
+                <div class="card" style="max-width: 500px; margin: 4rem auto; text-align: center; padding: 2rem;">
+                    <div style="width: 60px; height: 60px; background: rgba(99, 102, 241, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto; color: var(--primary); font-size: 1.5rem;">
+                        <i class="fas fa-filter"></i>
+                    </div>
+                    <h2 style="margin-bottom: 0.5rem; color: var(--accent);">ระบุเงื่อนไขรายงาน</h2>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 1rem;">โปรดกรอกข้อมูลเพื่อให้ระบบประมวลผลได้ถูกต้อง</p>
+                    ${inputHtml}
+                    <button onclick="submitReportParams(${id}, '${paramType}')" style="margin-top: 1.5rem; width: 100%; background: var(--primary); color: white; border: none; padding: 0.8rem; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s;">
+                        <i class="fas fa-search"></i> เรียกดูข้อมูล
+                    </button>
+                </div>
+            `;
+        }
+
+        function submitReportParams(id, paramType) {
+            let queryString = '';
+            if (paramType === 'date_range') {
+                const s = document.getElementById('paramStart').value;
+                const e = document.getElementById('paramEnd').value;
+                if(!s || !e) { alert('กรุณาระบุวันที่ให้ครบถ้วน'); return; }
+                queryString = `?startDate=${s}&endDate=${e}`;
+            } else if (paramType === 'hn') {
+                const hn = document.getElementById('paramHn').value;
+                if(!hn) { alert('กรุณาระบุ HN'); return; }
+                queryString = `?hn=${hn}`;
+            } else if (paramType === 'an') {
+                const an = document.getElementById('paramAn').value;
+                if(!an) { alert('กรุณาระบุ AN'); return; }
+                queryString = `?an=${an}`;
+            }
+            executeReport(id, queryString);
+        }
+
+        async function executeReport(id, queryString) {
+            const view = document.getElementById('reportView');
+            view.innerHTML = '<div class="welcome-screen"><i class="fas fa-circle-notch fa-spin"></i> <h2>กำลังประมวลผลข้อมูล...</h2></div>';
+
+            try {
+                const response = await fetch(`/api/report-data/${id}${queryString}`);
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Unknown API Error');
+                }
+                
+                renderReport(data);
+            } catch (error) {
+                view.innerHTML = `
+                    <div class="card" style="border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.1)">
+                        <h1 style="color:#ef4444; font-size: 1.5rem; margin-bottom: 1rem">
+                            <i class="fas fa-exclamation-triangle"></i> เกิดข้อผิดพลาดจากฐานข้อมูล
+                        </h1>
+                        <p style="color:#f8fafc; font-weight: bold">${error.message}</p>
+                        <div style="margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.3); border-radius: 8px; font-family: monospace; font-size: 0.8rem; color: #94a3b8; overflow-x: auto">
+                            ${error.stack || 'No stack trace available'}
+                        </div>
+                    </div>`;
+            }
+        }
+
+
+        function renderReport(data) {
+            const view = document.getElementById('reportView');
+            view.innerHTML = `
+                <div class="report-title-section">
+                    <h1>${data.title}</h1>
+                    <p><i class="far fa-calendar-alt mr-2"></i> ${data.description || 'ข้อมูลอัปเดตล่าสุดตามระบบฐานข้อมูล'}</p>
+                </div>
+
+                <div class="report-grid">
+                    <div class="card chart-card">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                    <div class="card info-card">
+                        <h3 style="margin-bottom:1rem; font-size:1rem; border-bottom:1px solid var(--glass-border); padding-bottom:0.5rem">บทสรุปข้อมูล</h3>
+                        <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.5rem">
+                            <div class="stat-item">
+                                <p style="color:var(--text-dim); font-size:0.8rem; text-transform:uppercase">จำนวนข้อมูลทั้งหมด</p>
+                                <p style="font-size:2.2rem; font-weight:700; color:var(--accent)">${data.rows.length.toLocaleString()} <span style="font-size:1rem; font-weight:400; color:var(--text-dim)">รายการ</span></p>
+                            </div>
+                            <div class="stat-item">
+                                <p style="color:var(--text-dim); font-size:0.8rem; text-transform:uppercase">ประเภทกราฟ</p>
+                                <p style="font-size:1.2rem; font-weight:600; color:var(--secondary)">${data.chartType.toUpperCase()}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card data-card">
+                    <div class="table-header">
+                        <h3><i class="fas fa-table"></i> ตารางข้อมูลรายละเอียด</h3>
+                        <div style="font-size:0.8rem; color:var(--text-dim)">
+                            <button onclick="exportCSV()" class="admin-btn" style="padding:0.3rem 0.7rem; font-size:0.75rem">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="dataTable"></table>
+                    </div>
+                </div>
+            `;
+
+            if (data.rows.length > 0) {
+                renderChart(data);
+                renderTable(data.rows);
+            }
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (currentChart) currentChart.destroy();
+
+            const keys = Object.keys(data.rows[0]);
+            const labels = data.rows.map(row => row[keys[0]]); 
+            const values = data.rows.map(row => row[keys[1]]); 
+
+            currentChart = new Chart(ctx, {
+                type: data.chartType || 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ข้อมูล',
+                        data: values,
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.7)',
+                            'rgba(168, 85, 247, 0.7)',
+                            'rgba(34, 211, 238, 0.7)',
+                            'rgba(244, 63, 94, 0.7)',
+                            'rgba(16, 185, 129, 0.7)'
+                        ],
+                        borderColor: 'transparent',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b', font: { size: 10 } }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#64748b', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTable(rows) {
+            const table = document.getElementById('dataTable');
+            const keys = Object.keys(rows[0]);
+            
+            let html = `<thead><tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr></thead>`;
+            html += `<tbody>${rows.map(row => `
+                <tr>${keys.map(k => `<td>${row[k] === null ? '-' : row[k]}</td>`).join('')}</tr>
+            `).join('')}</tbody>`;
+            
+            table.innerHTML = html;
+        }
+
+        function exportCSV() {
+            // Simple CSV export logic can be added here
+            alert('กำลังพัฒนาระบบ Export...');
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Admin | KBH Dynamic Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Prompt:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="libs/fontawesome/css/all.min.css">
+    <script src="libs/tailwind/tailwind.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --bg-dark: #0b0f1a;
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #22d3ee;
+            --danger: #ef4444;
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Outfit', 'Prompt', sans-serif; 
+            background-color: var(--bg-dark); 
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: radial-gradient(circle at top right, rgba(99, 102, 241, 0.1), transparent);
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .title-area h1 {
+            font-size: 2rem;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.7rem 1.2rem;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-primary:hover { background: #4f46e5; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        
+        .btn-outline { background: rgba(255,255,255,0.05); }
+        .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+        .btn-danger { color: var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        /* Content Grid */
+        #adminContent {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .card-header h3 { color: var(--accent); font-size: 1.1rem; }
+
+        .report-item {
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .report-item:hover { border-color: rgba(99, 102, 241, 0.4); background: rgba(0,0,0,0.3); }
+
+        .report-info h4 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+        .report-info p { font-size: 0.75rem; color: var(--text-dim); }
+
+        .item-actions { display: flex; gap: 0.5rem; }
+        .btn-icon { 
+            width: 36px; 
+            height: 36px; 
+            padding: 0; 
+            justify-content: center; 
+            border-radius: 10px; 
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+        }
+        .btn-icon:hover { background: rgba(255,255,255,0.1); border-color: var(--primary); }
+        .btn-danger.btn-icon:hover { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: #111827;
+            border: 1px solid var(--glass-border);
+            padding: 2rem;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-group { margin-bottom: 1.25rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            font-family: inherit;
+            transition: 0.3s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(0,0,0,0.5);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        textarea { height: 180px; font-family: 'Consolas', monospace; font-size: 0.85rem; line-height: 1.5; }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="title-area">
+                <a href="reports.html" class="btn btn-outline" style="margin-bottom: 0.5rem; font-size: 0.75rem;">
+                    <i class="fas fa-arrow-left"></i> กลับหน้ารายงาน
+                </a>
+                <h1><i class="fas fa-magic"></i> Report Engine Admin</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-outline" onclick="openGroupModal()"><i class="fas fa-folder-plus"></i> เพิ่มกลุ่มงาน</button>
+                <button class="btn btn-primary" onclick="openReportModal()"><i class="fas fa-plus"></i> เพิ่มรายงานใหม่</button>
+            </div>
+        </header>
+
+        <div id="adminContent">
+            <div style="grid-column: 1/-1; text-align: center; padding: 4rem; color: var(--text-dim);">
+                <i class="fas fa-circle-notch fa-spin fa-2x"></i>
+                <p style="margin-top: 1rem;">กำลังโหลดข้อมูลโครงสร้างรายงาน...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Report -->
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="margin-bottom: 1.5rem; color: var(--accent);">เพิ่มรายงานใหม่</h2>
+            <form id="reportForm">
+                <input type="hidden" id="reportId">
+                <div class="form-group">
+                    <label><i class="fas fa-folder"></i> เลือกกลุ่มงาน</label>
+                    <select id="groupId" required></select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 1rem;">
+                    <div class="form-group">
+                        <label>ชื่อรายงาน (หัวเรื่อง)</label>
+                        <input type="text" id="title" required placeholder="เช่น สถิติผู้ป่วยแยกตามแผนก">
+                    </div>
+                    <div class="form-group">
+                        <label>ลำดับ (Sort)</label>
+                        <input type="number" id="sortOrder" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>คำอธิบายสั้นๆ</label>
+                    <input type="text" id="description" placeholder="รายละเอียดเบื้องต้นของรายงาน">
+                </div>
+                <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <h4 style="color: #ef4444; font-size: 0.85rem; margin-bottom: 0.25rem;"><i class="fas fa-shield-alt"></i> Security Advisory</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">ระบบจะอนุญาตให้รันเฉพาะคำสั่ง <b>SELECT</b> เท่านั้น ห้ามใช้คำสั่งแก้ไขหรือลบข้อมูลเด็ดขาด (INSERT, UPDATE, DELETE, DROP)</p>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-code"></i> SQL Query (PostgreSQL)</label>
+                    <textarea id="sqlQuery" required placeholder="SELECT column1 as label, column2 as value FROM ..."></textarea>
+                    <p style="font-size: 0.7rem; color: var(--secondary); mt-1;">
+                        💡 ทิป: คอลัมน์แรกคือป้ายชื่อ (X-Axis), คอลัมน์ที่สองคือค่าตัวเลข (Y-Axis)
+                    </p>
+                </div>
+                <div class="form-group">
+                    <label>รูปแบบการแสดงผล (Chart Type)</label>
+                    <select id="chartType">
+                        <option value="bar">Bar Chart (กราฟแท่ง)</option>
+                        <option value="line">Line Chart (กราฟเส้น)</option>
+                        <option value="pie">Pie Chart (วงกลม)</option>
+                        <option value="doughnut">Doughnut (โดนัท)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ตัวแปรเงื่อนไข (Parameters)</label>
+                    <select id="paramType">
+                        <option value="none">ไม่มีตัวแปร (แสดงทั้งหมด)</option>
+                        <option value="date_range">2 ตัวแปร: ตั้งแต่วันที่ - ถึงวันที่</option>
+                        <option value="hn">1 ตัวแปร: ระบุ HN</option>
+                        <option value="an">1 ตัวแปร: ระบุ AN</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Group -->
+    <div id="groupModal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <h2 style="margin-bottom: 1.5rem; color: var(--accent);">จัดการกลุ่มรายงาน</h2>
+            <form id="groupForm">
+                <div class="form-group">
+                    <label>ชื่อกลุ่มงาน</label>
+                    <input type="text" id="groupName" required placeholder="เช่น งานบริการผู้ป่วยนอก">
+                </div>
+                <div class="form-group">
+                    <label>ลำดับการแสดงผล</label>
+                    <input type="number" id="groupSort" value="0">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">บันทึกกลุ่มงาน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let fullData = [];
+
+        async function loadAdminData() {
+            try {
+                const response = await fetch('/api/report-list');
+                fullData = await response.json();
+                renderAdmin(fullData);
+                
+                const groupSelect = document.getElementById('groupId');
+                groupSelect.innerHTML = '';
+                const groups = [];
+                const seenIds = new Set();
+                
+                fullData.forEach(item => {
+                    if (!seenIds.has(item.group_id)) {
+                        groups.push({id: item.group_id, name: item.group_name});
+                        seenIds.add(item.group_id);
+                    }
+                });
+                
+                groups.sort((a,b) => a.name.localeCompare(b.name)).forEach(g => {
+                    groupSelect.innerHTML += `<option value="${g.id}">${g.name}</option>`;
+                });
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        function renderAdmin(items) {
+            const content = document.getElementById('adminContent');
+            content.innerHTML = '';
+
+            const groups = {};
+            items.forEach(item => {
+                if (!groups[item.group_name]) groups[item.group_name] = [];
+                if (item.report_id) groups[item.group_name].push(item);
+            });
+
+            for (const groupName in groups) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3><i class="fas fa-folder-open"></i> ${groupName}</h3>
+                        <span style="font-size: 0.7rem; color: var(--text-dim)">${groups[groupName].length} รายงาน</span>
+                    </div>
+                    <div class="reports-list">
+                        ${groups[groupName].length > 0 ? groups[groupName].map(r => `
+                            <div class="report-item">
+                                <div class="report-info">
+                                    <h4>${r.title}</h4>
+                                    <p>${r.chart_type.toUpperCase()} | Order: ${r.sort_order}</p>
+                                </div>
+                                <div class="item-actions">
+                                    <button class="btn btn-outline btn-icon" onclick='editReport(${r.report_id})' title="แก้ไข"><i class="fas fa-edit"></i></button>
+                                </div>
+                            </div>
+                        `).join('') : '<p style="text-align:center; padding:1rem; color:var(--text-dim); font-size:0.8rem">ยังไม่มีรายงานในกลุ่มนี้</p>'}
+                    </div>
+                `;
+                content.appendChild(card);
+            }
+        }
+
+        function openReportModal() {
+            document.getElementById('reportForm').reset();
+            document.getElementById('reportId').value = '';
+            document.getElementById('modalTitle').innerText = 'เพิ่มรายงานใหม่';
+            document.getElementById('reportModal').classList.add('active');
+        }
+
+        function openGroupModal() {
+            document.getElementById('groupForm').reset();
+            document.getElementById('groupModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+        }
+
+        function editReport(reportId) {
+            const report = fullData.find(x => x.report_id === reportId);
+            if(!report) return;
+
+            document.getElementById('reportId').value = report.report_id;
+            document.getElementById('groupId').value = report.group_id;
+            document.getElementById('title').value = report.title;
+            document.getElementById('description').value = report.description || '';
+            document.getElementById('sqlQuery').value = report.sql_query || '';
+            document.getElementById('chartType').value = report.chart_type;
+            document.getElementById('paramType').value = report.param_type || 'none';
+            document.getElementById('sortOrder').value = report.sort_order;
+            document.getElementById('modalTitle').innerText = 'แก้ไขรายละเอียดรายงาน';
+            
+            document.getElementById('reportModal').classList.add('active');
+
+        }
+
+        document.getElementById('groupForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                groupName: document.getElementById('groupName').value,
+                sortOrder: parseInt(document.getElementById('groupSort').value)
+            };
+            try {
+                await fetch('/api/report-groups', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                closeModal();
+                loadAdminData();
+            } catch (err) { alert('ล้มเหลว: ' + err.message); }
+        };
+
+        document.getElementById('reportForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('reportId').value;
+            const data = {
+                groupId: parseInt(document.getElementById('groupId').value),
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                sqlQuery: document.getElementById('sqlQuery').value,
+                chartType: document.getElementById('chartType').value,
+                paramType: document.getElementById('paramType').value,
+                sortOrder: parseInt(document.getElementById('sortOrder').value)
+            };
+
+            const url = id ? `/api/reports/${id}` : '/api/reports';
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if(!res.ok) throw new Error('บันทึกไม่สำเร็จ');
+                closeModal();
+                loadAdminData();
+            } catch (err) { alert('Error: ' + err.message); }
+        };
+
+        async function deleteReport(id) {
+            if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายงานนี้?')) {
+                await fetch(`/api/reports/${id}`, { method: 'DELETE' });
+                loadAdminData();
+            }
+        }
+
+        loadAdminData();
+    </script>
+</body>
+</html>
